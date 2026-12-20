@@ -42,3 +42,7 @@ The app and package live in one repository so the app serves as an integration e
 The iOS runtime contains the Perl core and selected standard modules, plus statically registered `Fcntl`, `Encode`, `Storable`, and `Digest::MD5` extensions. ExifTool has optional dependencies and some file formats or features may require additional modules or XS extensions. This first build is not a guarantee of full ExifTool coverage on iOS. The Perl cross-compilation configuration was manually adapted and has not been captured in a tested reproducible build. See `ThirdParty/BuildNotes`.
 
 ExifTool's license and Perl's Artistic/GPL licenses are included. `ThirdParty/Sources` contains the upstream Perl and perl-cross source archives. ExifTool source modules are bundled under `Sources/SwiftExifTool/Resources/ExifTool`.
+
+## License
+
+The original SwiftExifTool wrapper and example-app code is licensed under the [MIT License](LICENSE). Bundled ExifTool, Perl, modules, data, test fixtures, and build materials retain their own licenses and notices; see [Third-party notices](THIRD_PARTY_NOTICES.md). The notices are not a completed redistribution-compliance audit.
