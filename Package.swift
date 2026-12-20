@@ -1,4 +1,5 @@
 // swift-tools-version: 5.9
+// SPDX-License-Identifier: MIT
 import PackageDescription
 
 let package = Package(
@@ -8,7 +9,13 @@ let package = Package(
     targets: [
         .binaryTarget(name: "PerlRuntime", path: "PerlRuntime.xcframework"),
         .target(name: "CExifPerl", dependencies: [.target(name: "PerlRuntime", condition: .when(platforms: [.iOS]))], publicHeadersPath: "include"),
-        .target(name: "SwiftExifTool", dependencies: ["CExifPerl"], resources: [.copy("Resources")]),
+        .target(name: "SwiftExifTool", dependencies: ["CExifPerl"], resources: [
+            .copy("Resources/ExifTool"),
+            .copy("Resources/Perl"),
+            .copy("Resources/App"),
+            .copy("Resources/Licenses"),
+            .copy("Resources/PrivacyInfo.xcprivacy")
+        ]),
         .testTarget(name: "SwiftExifToolTests", dependencies: ["SwiftExifTool"], resources: [.copy("FujiFilm.raf")])
     ]
 )

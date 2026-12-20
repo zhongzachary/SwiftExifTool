@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test embedded bridge on host Perl
+        run: Scripts/test-host-bridge.sh
+      - name: Validate bundled license resources
+        run: Scripts/sync-license-resources.sh --check
+      - name: Validate Swift package inputs
+        run: swift test
+
+  simulator-tests:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build example app for iOS Simulator
+        run: xcodebuild -project Examples/MetadataEditor/MetadataEditor.xcodeproj -scheme MetadataEditor -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Run package tests on iOS Simulator
+        run: Scripts/test-ios-simulator.sh
+
+  runtime-rebuild:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild Perl runtime from bundled sources
+        run: Scripts/build-perl-runtime.sh --install
+      - name: Run package tests against rebuilt runtime
+        run: Scripts/test-ios-simulator.sh

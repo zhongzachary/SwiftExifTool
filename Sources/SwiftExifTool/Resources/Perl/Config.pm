@@ -86,7 +86,7 @@ sub AUTOLOAD {
 tie %Config, 'Config', {
     archlibexp => '/usr/lib/perl5/5.40.2/aarch64-',
     archname => 'aarch64-',
-    cc => '/Users/shanghao/Documents/Codex/2026-12-19/what-s-the-native-solution-for/work/perl-src/work/toolshim/cc-ios',
+    cc => '/build/perl-src/work/toolshim/cc-ios',
     d_readlink => 'define',
     d_symlink => 'define',
     dlext => 'so',

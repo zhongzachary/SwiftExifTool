@@ -2251,7 +2251,7 @@
  */
 #ifndef USE_CROSS_COMPILE
 /*#define USE_CROSS_COMPILE	/ **/
-#define PERL_TARGETARCH	"aarch64-apple-darwin27.2.0"	/**/
+#define PERL_TARGETARCH	"aarch64-apple-darwin"	/**/
 #endif
 
 /* PERL_USE_DEVEL:
@@ -3081,7 +3081,7 @@
  *	This symbol, if defined, indicates that the nanosleep
  *	system call is available to sleep with 1E-9 sec accuracy.
  */
-#undef HAS_NANOSLEEP		/**/
+/*#define HAS_NANOSLEEP		/ **/
 
 /* HAS_NEARBYINT:
  *	This symbol, if defined, indicates that the nearbyint routine is

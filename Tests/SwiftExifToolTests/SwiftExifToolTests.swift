@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import XCTest
 @testable import SwiftExifTool
 
@@ -28,6 +29,10 @@ final class SwiftExifToolTests: XCTestCase {
         let output = try SwiftExifTool.readMetadata(at: dest)
         XCTAssertTrue(output.tags.contains { $0.name == "Artist" && $0.value == "Test Artist" })
         XCTAssertThrowsError(try SwiftExifTool.writeMetadata([MetadataEdit(tag: "IFD0:Artist", value: "Another")], from: source, to: dest))
+        try SwiftExifTool.writeMetadata([MetadataEdit(tag: "IFD0:Artist", value: "Overwritten Artist")], from: source, to: dest, allowOverwrite: true)
+        let overwritten = try SwiftExifTool.readMetadata(at: dest)
+        XCTAssertTrue(overwritten.tags.contains { $0.name == "Artist" && $0.value == "Overwritten Artist" })
+        XCTAssertEqual(try Data(contentsOf: source), original)
         #endif
     }
 }

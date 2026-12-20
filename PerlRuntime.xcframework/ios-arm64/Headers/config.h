@@ -1417,9 +1417,9 @@
  *	This symbol is intended to be used along with CPPRUN in the same manner
  *	symbol CPPMINUS is used with CPPSTDIN. It contains either "-" or "".
  */
-#define CPPSTDIN "/Users/shanghao/Documents/Codex/2026-12-19/what-s-the-native-solution-for/work/perl-src/work/toolshim/cc-ios -E -P"
+#define CPPSTDIN "cc-ios -E -P"
 #define CPPMINUS "-"
-#define CPPRUN "/Users/shanghao/Documents/Codex/2026-12-19/what-s-the-native-solution-for/work/perl-src/work/toolshim/cc-ios -E -P"
+#define CPPRUN "cc-ios -E -P"
 #define CPPLAST "-"
 
 /* HAS_ACCESS:

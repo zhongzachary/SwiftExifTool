@@ -1,0 +1,16 @@
+ExifTool 13.59
+==============
+
+Copyright 2003-2026, Phil Harvey
+
+This is free software; you can redistribute it and/or modify it under the
+same terms as Perl itself (either the Perl Artistic License or GPL).
+
+The SwiftExifTool package documents and distributes its bundled ExifTool
+components under the Perl Artistic License option. See
+PERL-ARTISTIC-LICENSE. The upstream GPL alternative is documented by the
+ExifTool project; PERL-GPL-LICENSE is included for reference and the
+alternative is summarized in GPL-ALTERNATIVE.md.
+
+Upstream: https://exiftool.org/
+Source:   https://github.com/exiftool/exiftool/tree/13.59

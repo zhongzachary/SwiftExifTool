@@ -1,14 +1,43 @@
 # SwiftExifTool
 
-SwiftExifTool is a **Swift wrapper around ExifTool** for iOS and iPadOS. It embeds ExifTool 13.59 and Perl 5.40.2; it is not a Swift rewrite of ExifTool. The repository also contains a small SwiftUI app for trying the package.
+SwiftExifTool is a **Swift wrapper around ExifTool** for iOS and iPadOS. It embeds ExifTool 13.59 and Perl 5.40.2 in-process; it is not a Swift rewrite of ExifTool. The repository also contains a small SwiftUI app showing one integration.
 
-> **Experimental:** the package and example app compile and link for iOS, but this embedded Perl build has not been run on an iPhone, iPad, or simulator. The available simulators failed to boot in the build environment. Use copies of files for testing and verify the output in your own tools before relying on it.
+> **Experimental:** the package compiles and links for iOS, and the embedded runtime has passed read/write tests on an arm64 iOS 27.3 Simulator and on a physical iPhone 15 Pro running iOS 27.3. Use copies of files for testing and verify output in your own tools before relying on it.
 
-## Requirements and integration
+## Requirements
 
-- iOS/iPadOS 16 or later, arm64. The simulator binary supports arm64 (Apple silicon); there is no x86_64 simulator or Mac Catalyst slice.
-- In Xcode, use **File → Add Package Dependencies → Add Local**, select this repository, and add the `SwiftExifTool` library product to your app.
-- The interpreter and ExifTool run in-process. Calls are synchronous and serialized; perform file I/O away from the main thread. The app is responsible for security-scoped access and file coordination for provider URLs.
+- iOS/iPadOS 16 or later, arm64.
+- Swift Package Manager with Swift tools 5.9 or later.
+- The simulator runtime slice is arm64 only (Apple silicon). There is no x86_64 simulator, Mac Catalyst, or macOS runtime slice.
+- Built and tested with Xcode 27.3. The iOS runtime contains Perl core and selected standard modules plus statically registered `Fcntl`, `Encode`, `Storable`, and `Digest::MD5`; ExifTool features that require other optional modules or XS extensions may not work on iOS.
+
+## Installation
+
+### Xcode
+
+1. Open **File → Add Package Dependencies**.
+2. Enter `https://github.com/zhongzachary/SwiftExifTool.git`.
+3. Add the `SwiftExifTool` library product to your app target.
+
+### Package.swift
+
+Add the package and product to your manifest:
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/zhongzachary/SwiftExifTool.git", from: "0.1.0")
+],
+targets: [
+    .target(
+        name: "MyApp",
+        dependencies: [
+            .product(name: "SwiftExifTool", package: "SwiftExifTool")
+        ]
+    )
+]
+```
+
+## Usage
 
 ```swift
 import SwiftExifTool
@@ -23,26 +52,105 @@ try SwiftExifTool.writeMetadata(
 )
 ```
 
-The destination must not already exist. ExifTool determines which file formats and tags it can read or write. The package exposes scalar writable tags; binary, structured, list-valued, duplicate qualified tags, and filesystem pseudo-tags are read-only in this prototype. A tag marked editable may still be rejected by ExifTool for a particular file or value. A failed write or warning may leave an output file; treat it as unverified. Write support and metadata preservation vary by file format and camera model.
+`writeMetadata` leaves the source file unchanged. By default the destination must not already exist; pass `allowOverwrite: true` to replace an existing destination:
+
+```swift
+try SwiftExifTool.writeMetadata(
+    [MetadataEdit(tag: "IFD0:Artist", value: "Photographer")],
+    from: sourceURL,
+    to: existingURL,
+    allowOverwrite: true
+)
+```
+
+When replacing an existing destination, the output is staged in a temporary sibling directory and then renamed into place. A failed write or warning preserves the existing destination. The default non-overwrite path may leave an output file after a failure or warning; treat it as unverified and remove it if needed.
+
+### Tag names and adding tags
+
+Use ExifTool `Group:Tag` names for unambiguous edits. `readMetadata(at:)` lists only tags already present in the file, but `writeMetadata` can add a tag when ExifTool supports writing it for that file type. For example, to add GPS coordinates:
+
+```swift
+try SwiftExifTool.writeMetadata([
+    MetadataEdit(tag: "GPS:GPSLatitude", value: "37.3349"),
+    MetadataEdit(tag: "GPS:GPSLatitudeRef", value: "N"),
+    MetadataEdit(tag: "GPS:GPSLongitude", value: "122.0090"),
+    MetadataEdit(tag: "GPS:GPSLongitudeRef", value: "W")
+], from: sourceURL, to: newFileURL)
+```
+
+Use explicit hemisphere ref tags (`N`/`S`, `E`/`W`) for signed coordinates. ExifTool determines which file formats and tags it can read or write. The package exposes scalar writable tags; binary, structured, list-valued, duplicate qualified tags, and filesystem pseudo-tags are read-only in this version. A tag marked editable may still be rejected by ExifTool for a particular file or value. Write support and metadata preservation vary by file format and camera model.
+
+### Error handling
+
+All operations are synchronous and throw `SwiftExifToolError`:
+
+```swift
+do {
+    let document = try SwiftExifTool.readMetadata(at: sourceURL)
+    // Use document.tags, document.canWrite, and document.warning.
+} catch let error as SwiftExifToolError {
+    switch error {
+    case .invalidFileURL:
+        // The URL is not a local file URL.
+    case .invalidEdit(let detail):
+        // Empty/duplicate edits, NUL bytes, or a value over 8192 UTF-8 bytes.
+    case .missingResources:
+        // The package resource bundle could not be found.
+    case .operationFailed(let message):
+        // ExifTool or the embedded interpreter reported an error.
+    case .invalidResponse:
+        // The bridge returned malformed data.
+    }
+} catch {
+    // Defensive fallback.
+}
+```
+
+`readMetadata` returns ExifTool warnings in `MetadataDocument.warning` instead of throwing. `writeMetadata` throws on ExifTool errors and warnings, and throws if the destination already exists (unless `allowOverwrite` is `true`), is the source, or uses an unsupported format or tag.
+
+### Threading and file access
+
+- The interpreter and ExifTool run in-process. Calls are synchronous and serialized; perform file I/O away from the main thread.
+- The app is responsible for security-scoped access and file coordination for provider URLs. The package operates on local file URLs and does not import Photos-library assets or coordinate access for you.
+- The package ships a privacy manifest declaring no tracking/data collection and the file-timestamp required-reason APIs used when reading and writing files (`C617.1` for app-container files and `3B52.1` for user-selected files). Review your app's own privacy manifest alongside it before App Store submission.
 
 ## Example app
 
-Open `Examples/MetadataEditor/MetadataEditor.xcodeproj` in Xcode. Select the `MetadataEditor` scheme. To run on a physical device, select your development team under Signing & Capabilities and change the bundle identifier if necessary.
+Open `Examples/MetadataEditor/MetadataEditor.xcodeproj` in Xcode and select the `MetadataEditor` scheme. To run on a physical device, select your development team under Signing & Capabilities and change the bundle identifier if necessary.
 
-Choose a file from Files, search or select an editable tag, then tap **Create Copy** and **Share Copy** to save or share the new file. The app imports a working copy into temporary storage and uses a new, unique output filename; it never automatically overwrites the source. Some files are readable but not writable. The app does not edit Photos-library assets in place.
+Choose a file from Files, search or select an editable tag, then tap **Create Copy** and **Share Copy** to save or share the new file. The app imports a working copy into temporary storage and uses a new, unique output filename; it does not overwrite the source or edit Photos-library assets in place.
 
-The app and package live in one repository so the app serves as an integration example. A future app can depend on the root package and import `SwiftExifTool` without including the example app.
-
-## Tests and current limits
+## Development and testing
 
 - `swift test` on macOS checks API input validation; the embedded iOS runtime test is skipped outside iOS.
-- `Scripts/test-host-bridge.sh` compiles the same C/Perl bridge against the macOS system Perl and exercises JPEG, RAF, MP3, PNG, and PDF fixture reads, JPEG and RAF copy writes, Unicode, and refusal to overwrite. It does **not** test the iOS Perl binaries.
-- The example app was built and linked for generic iOS and arm64 simulator targets with signing disabled. Run the package's iOS tests and test full-sized files from the camera models and editors you use before relying on the iOS build.
+- `Scripts/test-host-bridge.sh` compiles the same C/Perl bridge against the macOS system Perl and exercises JPEG, RAF, MP3, PNG, and PDF fixture reads, JPEG and RAF copy writes, Unicode, refusal to overwrite by default, and explicit overwrite. It does **not** test the iOS Perl binaries.
+- The package's iOS Simulator test exercises the embedded Perl runtime on arm64, including RAF read, copy-write, read-back, refusal to overwrite by default, and explicit overwrite. `Scripts/test-ios-simulator.sh` selects an available iPhone Simulator automatically, or accepts an `xcodebuild` destination string as its first argument:
 
-The iOS runtime contains the Perl core and selected standard modules, plus statically registered `Fcntl`, `Encode`, `Storable`, and `Digest::MD5` extensions. ExifTool has optional dependencies and some file formats or features may require additional modules or XS extensions. This first build is not a guarantee of full ExifTool coverage on iOS. The Perl cross-compilation configuration was manually adapted and has not been captured in a tested reproducible build. See `ThirdParty/BuildNotes`.
+  ```sh
+  Scripts/test-ios-simulator.sh
+  # or:
+  Scripts/test-ios-simulator.sh 'platform=iOS Simulator,id=<UDID>'
+  ```
 
-ExifTool's license and Perl's Artistic/GPL licenses are included. `ThirdParty/Sources` contains the upstream Perl and perl-cross source archives. ExifTool source modules are bundled under `Sources/SwiftExifTool/Resources/ExifTool`.
+- `Scripts/build-perl-runtime.sh` rebuilds `PerlRuntime.xcframework` from the bundled Perl 5.40.2 and perl-cross 1.6.2 archives with deterministic flags and archive timestamps; use `--install` to replace the checked-in runtime. On the same Xcode/SDK/toolchain, consecutive builds produce byte-identical output. See `ThirdParty/BuildNotes/README.md` for details.
+- GitHub Actions runs the host bridge tests, macOS package validation, license-resource check, example-app simulator build, iOS Simulator package tests, and a from-source runtime rebuild plus simulator test on pushes and pull requests.
+
+- The embedded runtime also passed an app-hosted smoke test on a physical iPhone 15 Pro (iOS 27.3): RAF read, Unicode copy-write, read-back, and overwrite refusal. The example app builds for the arm64 Simulator, builds signed for device, and launches on the iPhone. Its host app has not been exercised through a full manual file-picker workflow on a physical device. Test full-sized files from the camera models and editors you use before relying on the iOS build.
+
+## Runtime and third-party notices
+
+The core Perl objects are built with `-O2 -fno-strict-aliasing` to avoid a strict-aliasing miscompilation in `Perl_sv_kill_backrefs`. `Scripts/build-perl-runtime.sh` provides the reproducible `PerlRuntime.xcframework` build recipe from the bundled Perl 5.40.2 and perl-cross 1.6.2 source archives, including the patched perl-cross scripts and deterministic archive linking. See `ThirdParty/BuildNotes/README.md` for recipe details, historical configuration snapshots, and known limitations. The Perl source archive, perl-cross source archive, and license texts are included under `ThirdParty` and the package root.
+
+ExifTool is copyright Phil Harvey and distributed under the same terms as Perl (the Perl Artistic License or GPL). Perl is copyright Larry Wall and contributors; bundled modules retain their copyright notices. This package distributes and documents the embedded ExifTool and Perl components under the **Perl Artistic License** option, not the GPL option. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the component inventory, app distribution checklist, and license locations, and [`GPL-ALTERNATIVE.md`](GPL-ALTERNATIVE.md) for the upstream GPL alternative. The notices are an implementation guide, not legal advice.
 
 ## License
 
-The original SwiftExifTool wrapper and example-app code is licensed under the [MIT License](LICENSE). Bundled ExifTool, Perl, modules, data, test fixtures, and build materials retain their own licenses and notices; see [Third-party notices](THIRD_PARTY_NOTICES.md). The notices are not a completed redistribution-compliance audit.
+Original SwiftExifTool code (the Swift wrapper, C bridge, `Writer.pm`, scripts, tests, and example app) is licensed under the [MIT License](LICENSE). Bundled ExifTool 13.59, Perl 5.40.2, modules, data, test fixtures, and build materials retain their own licenses and notices.
+
+The package is structured so commercial and proprietary apps can use it without sharing their own source code:
+
+- **SwiftExifTool original code:** MIT — keep the copyright and permission notice.
+- **Embedded ExifTool/Perl runtime and modules:** Perl Artistic License option — keep the notices/license texts, attribute the components, and follow the Artistic source/standard-version conditions for embedded object code. The GPL alternative is preserved for reference in `PERL-GPL-LICENSE` and documented in [`GPL-ALTERNATIVE.md`](GPL-ALTERNATIVE.md), but is not selected for normal app distribution.
+- **MD5/Unicode and individual Perl modules:** preserve their notices and license terms.
+
+Copies of the license and third-party notice files are included in the SwiftExifTool resource bundle under `Licenses/` so an app can surface them in an acknowledgements or licenses screen. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the full inventory and checklist and [`CHANGELOG.md`](CHANGELOG.md) for release history. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md) for contribution and vulnerability reporting guidance.

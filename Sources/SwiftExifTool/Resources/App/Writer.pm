@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 package App::Writer;
 use strict;
 use warnings;
@@ -46,9 +47,14 @@ sub read_metadata {
     }
     return join("\n", @lines);
 }
+sub _cleanup_staging {
+    my ($temp, $staging) = @_;
+    unlink $temp if defined $temp && length $temp;
+    rmdir $staging if defined $staging && length $staging;
+}
 sub write_metadata {
-    my ($source, $destination, $changes) = @_;
-    return _error('Destination already exists') if -e $destination;
+    my ($source, $destination, $changes, $allow_overwrite) = @_;
+    return _error('Destination already exists') if !$allow_overwrite && -e $destination;
     return _error('Source and destination must be different') if $source eq $destination;
     return _error('ExifTool cannot write this file type') unless Image::ExifTool::CanWrite($source);
     my $tool = Image::ExifTool->new;
@@ -65,11 +71,51 @@ sub write_metadata {
         ++$n;
     }
     return _error('No changes to write') unless $n;
-    my $result = $tool->WriteInfo($source, $destination);
-    return _error('Write failed: ' . ($tool->GetValue('Error') // 'unknown error')) unless $result;
-    return _error('ExifTool wrote a copy but did not change any metadata') if $result == 2;
+    my ($staging, $temp);
+    my $overwrite_existing = $allow_overwrite && -e $destination;
+    if ($overwrite_existing) {
+        return _error('Destination is a directory') if -d $destination;
+        my $dir = $destination;
+        if ($dir =~ m{/}) {
+            $dir =~ s{/[^/]*\z}{};
+            $dir = '/' if $dir eq '';
+        } else {
+            $dir = '.';
+        }
+        my $prefix = $dir eq '/' ? '' : $dir;
+        for (1..100) {
+            my $suffix = join('', map { substr('0123456789abcdef', int(rand(16)), 1) } 1..12);
+            my $candidate = "$prefix/.swiftexiftool-$$-$suffix";
+            if (mkdir($candidate, 0700)) { $staging = $candidate; last; }
+        }
+        return _error('Could not create a temporary output directory') unless $staging;
+        my ($base) = $destination =~ m{([^/]+)\z};
+        $base = 'output' unless defined($base) && length($base) && $base ne '.' && $base ne '..';
+        $temp = "$staging/$base";
+    }
+    my $result = $tool->WriteInfo($source, $overwrite_existing ? $temp : $destination);
+    unless ($result) {
+        my $error = $tool->GetValue('Error') // 'unknown error';
+        _cleanup_staging($temp, $staging) if $staging;
+        return _error('Write failed: ' . $error);
+    }
+    if ($result == 2) {
+        _cleanup_staging($temp, $staging) if $staging;
+        return _error('ExifTool wrote a copy but did not change any metadata');
+    }
     my $warning = $tool->GetValue('Warning') // '';
-    return _error("ExifTool warning; output not confirmed: $warning") if length $warning;
+    if (length $warning) {
+        _cleanup_staging($temp, $staging) if $staging;
+        return _error("ExifTool warning; output not confirmed: $warning");
+    }
+    if ($overwrite_existing) {
+        unless (rename($temp, $destination)) {
+            my $error = "$!";
+            _cleanup_staging($temp, $staging);
+            return _error('Write failed: unable to replace destination: ' . $error);
+        }
+        rmdir $staging;
+    }
     return 'OK';
 }
 1;

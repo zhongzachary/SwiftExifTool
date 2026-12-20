@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "CExifPerl.h"
 #include <TargetConditionals.h>
 #include <stdlib.h>
@@ -54,7 +55,7 @@ static void initialize(const char *app_dir, const char *exif_dir, const char *st
 }
 int set_execute(const char *app_dir, const char *exif_dir, const char *stdlib_dir,
                 const char *operation, const char *source, const char *destination,
-                const char *edits, char **output) {
+                const char *edits, int allow_overwrite, char **output) {
     if (!output) return 0;
     *output = NULL;
     pthread_mutex_lock(&perl_lock);
@@ -69,6 +70,7 @@ int set_execute(const char *app_dir, const char *exif_dir, const char *stdlib_di
     XPUSHs(sv_2mortal(newSVpv(source, 0)));
     XPUSHs(sv_2mortal(newSVpv(destination ? destination : "", 0)));
     XPUSHs(sv_2mortal(newSVpv(edits ? edits : "", 0)));
+    XPUSHs(sv_2mortal(newSViv(allow_overwrite ? 1 : 0)));
     PUTBACK;
     const char *function = !strcmp(operation, "read") ? "App::Writer::read_metadata" :
                            !strcmp(operation, "write") ? "App::Writer::write_metadata" : NULL;
@@ -86,8 +88,8 @@ int set_execute(const char *app_dir, const char *exif_dir, const char *stdlib_di
     return ok;
 }
 #else
-int set_execute(const char *a,const char *b,const char *c,const char *d,const char *e,const char *f,const char *g,char **output) {
-    (void)a;(void)b;(void)c;(void)d;(void)e;(void)f;(void)g;
+int set_execute(const char *a,const char *b,const char *c,const char *d,const char *e,const char *f,const char *g,int h,char **output) {
+    (void)a;(void)b;(void)c;(void)d;(void)e;(void)f;(void)g;(void)h;
     if (output) *output = strdup("SwiftExifTool supports iOS and iPadOS only."); return 0;
 }
 #endif

@@ -1,2 +1,26 @@
 #!/bin/sh
-case "$1" in --syms|-s) nm -P -t d "$2" | awk '$2=="C" { print $1 ": 0 " $3 " " $2 }';; *) exit 1;; esac
+# SPDX-License-Identifier: MIT
+#
+# Clean-room Mach-O readelf compatibility shim for perl-cross.
+#
+# perl-cross determines type sizes by compiling tentative definitions and
+# reading common-symbol sizes. The target build uses mach-o objects, so nm is
+# asked for POSIX-format symbols with decimal values. Common ("C") symbols are
+# emitted in the line shape consumed by perl-cross's size probe.
+set -eu
+if [ "$#" -ne 2 ]; then
+    echo "usage: $0 --syms OBJECT" >&2
+    exit 1
+fi
+case "$1" in
+    --syms|-s) ;;
+    *)
+        echo "unsupported readelf option: $1" >&2
+        exit 1
+        ;;
+esac
+if [ ! -f "$2" ]; then
+    echo "object file not found: $2" >&2
+    exit 1
+fi
+nm -P -t d "$2" | awk '$2 == "C" { print $1 ": 0 " $3 " C" }'
