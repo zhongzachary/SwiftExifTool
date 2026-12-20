@@ -1,0 +1,2 @@
+#!/bin/sh
+case "$1" in --syms|-s) nm -P -t d "$2" | awk '$2=="C" { print $1 ": 0 " $3 " " $2 }';; *) exit 1;; esac
