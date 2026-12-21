@@ -25,7 +25,7 @@ Add the package and product to your manifest:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/zhongzachary/SwiftExifTool.git", from: "0.2.0")
+    .package(url: "https://github.com/zhongzachary/SwiftExifTool.git", from: "0.2.1")
 ],
 targets: [
     .target(
