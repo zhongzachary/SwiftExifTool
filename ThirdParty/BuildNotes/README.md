@@ -67,6 +67,8 @@ For each slice, in an isolated temporary directory:
    - explicit cross type sizes and `-Dbyteorder=12345678`
    - `-Doptimize="-O2 -fno-strict-aliasing"`
    - `-Dd_nanosleep=undef`
+   - `-Dd_dup3=undef` for the macOS slice (older macOS SDKs do not export
+     `dup3`; Perl falls back to `dup2`)
    - `-Dccdlflags=`
    The `osname=darwin` value and `d_nanosleep=undef` host-config value are
    appended because perl-cross target/Darwin detection does not supply them.
@@ -97,7 +99,7 @@ macOS SDK 27.3:
 - `ios-arm64-simulator/libPerlRuntime.a` SHA-256:
   `83f5b04b42a51d6382d0784becd7529455fb6900930e3d659198147c8769f1c7`
 - `macos-arm64/libPerlRuntime.a` SHA-256:
-  `6a2c17e52f4b491d9c1a43be425ee935efaa0da99073200fa1ab3312dca000e1`
+  `c8eae306f7ba4177c5cf2569a229bb895f81f119b3b79518abccbc1e8f73ff4c`
 
 A different Xcode/SDK/toolchain version should still rebuild a working
 runtime but can produce different object bytes and archive hashes.

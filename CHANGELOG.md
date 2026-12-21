@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files from Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus, Sigma, Pentax,
   Apple, and Google cameras.
 
+### Fixed
+
+- The macOS runtime slice disables `dup3` and uses the `dup2` fallback so it
+  links with Xcode/macOS SDK versions that do not export `dup3`.
+
 ## [0.1.0] - 2026-12-20
 
 Initial public release.
