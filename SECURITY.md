@@ -20,9 +20,9 @@ create a synthetic or redacted sample.
 ## Scope
 
 SwiftExifTool embeds ExifTool 13.59 and Perl 5.40.2 to parse and write file
-metadata on iOS/iPadOS. Vulnerabilities in those embedded components are in
-scope, as are issues in the Swift wrapper, C bridge, Perl app module, example
-app, and reproducible runtime build scripts.
+metadata on iOS/iPadOS and macOS. Vulnerabilities in those embedded components
+are in scope, as are issues in the Swift wrapper, C bridge, Perl app module,
+example app, and reproducible runtime build scripts.
 
 Reports about issues in the upstream ExifTool or Perl projects should also be
 sent to their respective maintainers.

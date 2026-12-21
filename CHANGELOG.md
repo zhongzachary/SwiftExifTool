@@ -5,6 +5,24 @@ All notable changes to SwiftExifTool are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-21
+
+### Added
+
+- Native arm64 macOS 13+ runtime slice (`macos-arm64`) in
+  `PerlRuntime.xcframework`, built from the bundled Perl 5.40.2 and
+  perl-cross 1.6.2 archives.
+- macOS 13 platform declaration and macOS `PerlRuntime` linkage in
+  `Package.swift`.
+- macOS `swift test` now exercises the embedded runtime read/write and
+  overwrite tests instead of skipping the runtime test.
+- `Scripts/build-perl-runtime.sh` builds iOS device, iOS Simulator, and macOS
+  arm64 slices.
+- Expanded the Swift test suite with ExifTool 13.59 fixtures covering
+  read/write metadata for JPEG, HEIC, DNG, CR2, CR3, NEF, RAF, RW2, and X3F
+  files from Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus, Sigma, Pentax,
+  Apple, and Google cameras.
+
 ## [0.1.0] - 2026-12-20
 
 Initial public release.

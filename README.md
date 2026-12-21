@@ -1,15 +1,15 @@
 # SwiftExifTool
 
-SwiftExifTool is a **Swift wrapper around ExifTool** for iOS and iPadOS. It embeds ExifTool 13.59 and Perl 5.40.2 in-process; it is not a Swift rewrite of ExifTool. The repository also contains a small SwiftUI app showing one integration.
+SwiftExifTool is a **Swift wrapper around ExifTool** for iOS, iPadOS, and macOS. It embeds ExifTool 13.59 and Perl 5.40.2 in-process; it is not a Swift rewrite of ExifTool. The repository also contains a small SwiftUI app showing one iOS/iPadOS integration.
 
-> **Experimental:** the package compiles and links for iOS, and the embedded runtime has passed read/write tests on an arm64 iOS 27.3 Simulator and on a physical iPhone 15 Pro running iOS 27.3. Use copies of files for testing and verify output in your own tools before relying on it.
+> **Experimental:** the package compiles and links for iOS/iPadOS and macOS arm64. The embedded runtime has passed read/write tests on an arm64 iOS 27.3 Simulator, on a physical iPhone 15 Pro running iOS 27.3, and on arm64 macOS with Xcode 27.3. Use copies of files for testing and verify output in your own tools before relying on it.
 
 ## Requirements
 
-- iOS/iPadOS 16 or later, arm64.
+- iOS/iPadOS 16 or later, or macOS 13 or later, arm64.
 - Swift Package Manager with Swift tools 5.9 or later.
-- The simulator runtime slice is arm64 only (Apple silicon). There is no x86_64 simulator, Mac Catalyst, or macOS runtime slice.
-- Built and tested with Xcode 27.3. The iOS runtime contains Perl core and selected standard modules plus statically registered `Fcntl`, `Encode`, `Storable`, and `Digest::MD5`; ExifTool features that require other optional modules or XS extensions may not work on iOS.
+- The simulator and macOS runtime slices are arm64 only (Apple silicon). There is no x86_64 simulator, Intel macOS, or Mac Catalyst slice.
+- Built and tested with Xcode 27.3. The runtime contains Perl core and selected standard modules plus statically registered `Fcntl`, `Encode`, `Storable`, and `Digest::MD5`; ExifTool features that require other optional modules or XS extensions may not work in every configuration.
 
 ## Installation
 
@@ -25,7 +25,7 @@ Add the package and product to your manifest:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/zhongzachary/SwiftExifTool.git", from: "0.1.0")
+    .package(url: "https://github.com/zhongzachary/SwiftExifTool.git", from: "0.2.0")
 ],
 targets: [
     .target(
@@ -122,8 +122,8 @@ Choose a file from Files, search or select an editable tag, then tap **Create Co
 
 ## Development and testing
 
-- `swift test` on macOS checks API input validation; the embedded iOS runtime test is skipped outside iOS.
-- `Scripts/test-host-bridge.sh` compiles the same C/Perl bridge against the macOS system Perl and exercises JPEG, RAF, MP3, PNG, and PDF fixture reads, JPEG and RAF copy writes, Unicode, refusal to overwrite by default, and explicit overwrite. It does **not** test the iOS Perl binaries.
+- `swift test` on macOS runs API input validation and the embedded runtime tests against the arm64 macOS slice. The fixture suite exercises ExifTool 13.59 files for JPEG, HEIC, DNG, CR2, CR3, NEF, RAF, RW2, and X3F across Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus, Sigma, Pentax, Apple, and Google cameras, verifying metadata viewing, copy editing, read-back, and source preservation; the RAF test also verifies overwrite refusal and explicit overwrite.
+- `Scripts/test-host-bridge.sh` compiles the same C/Perl bridge against the macOS system Perl and exercises JPEG, RAF, MP3, PNG, and PDF fixture reads, JPEG and RAF copy writes, Unicode, refusal to overwrite by default, and explicit overwrite. It does **not** test the embedded Perl binaries.
 - The package's iOS Simulator test exercises the embedded Perl runtime on arm64, including RAF read, copy-write, read-back, refusal to overwrite by default, and explicit overwrite. `Scripts/test-ios-simulator.sh` selects an available iPhone Simulator automatically, or accepts an `xcodebuild` destination string as its first argument:
 
   ```sh
@@ -132,8 +132,8 @@ Choose a file from Files, search or select an editable tag, then tap **Create Co
   Scripts/test-ios-simulator.sh 'platform=iOS Simulator,id=<UDID>'
   ```
 
-- `Scripts/build-perl-runtime.sh` rebuilds `PerlRuntime.xcframework` from the bundled Perl 5.40.2 and perl-cross 1.6.2 archives with deterministic flags and archive timestamps; use `--install` to replace the checked-in runtime. On the same Xcode/SDK/toolchain, consecutive builds produce byte-identical output. See `ThirdParty/BuildNotes/README.md` for details.
-- GitHub Actions runs the host bridge tests, macOS package validation, license-resource check, example-app simulator build, iOS Simulator package tests, and a from-source runtime rebuild plus simulator test on pushes and pull requests.
+- `Scripts/build-perl-runtime.sh` rebuilds `PerlRuntime.xcframework` from the bundled Perl 5.40.2 and perl-cross 1.6.2 archives for iOS device, iOS Simulator, and macOS arm64 with deterministic flags and archive timestamps; use `--install` to replace the checked-in runtime. On the same Xcode/SDK/toolchain, consecutive builds produce byte-identical output. See `ThirdParty/BuildNotes/README.md` for details.
+- GitHub Actions runs the host bridge tests, macOS package tests, license-resource check, example-app simulator build, iOS Simulator package tests, and a from-source runtime rebuild plus simulator test on pushes and pull requests.
 
 - The embedded runtime also passed an app-hosted smoke test on a physical iPhone 15 Pro (iOS 27.3): RAF read, Unicode copy-write, read-back, and overwrite refusal. The example app builds for the arm64 Simulator, builds signed for device, and launches on the iPhone. Its host app has not been exercised through a full manual file-picker workflow on a physical device. Test full-sized files from the camera models and editors you use before relying on the iOS build.
 

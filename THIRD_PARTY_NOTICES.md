@@ -30,8 +30,9 @@ because it embeds the package. See the app distribution checklist below.
   Artistic License or GPL. The selected option for this package is the Perl
   Artistic License. See `EXIFTOOL-LICENSE` and `PERL-ARTISTIC-LICENSE`.
 - Upstream: <https://github.com/exiftool/exiftool/tree/13.59>.
-- Test fixtures in `Tests/HostBridge/` and `Tests/SwiftExifToolTests/FujiFilm.raf`
-  are part of the ExifTool 13.59 test distribution and are covered by
+- Test fixtures in `Tests/HostBridge/` and `Tests/SwiftExifToolTests/Fixtures/`
+  are part of the ExifTool 13.59 test distribution (with the documented
+  `Nikon.nef` fixture adjustment in that directory) and are covered by
   ExifTool's copyright and license terms. Test fixtures are not copied into
   the SwiftExifTool app resource bundle.
 

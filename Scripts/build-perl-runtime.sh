@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 #
 # Reproducibly rebuild PerlRuntime.xcframework from the bundled Perl 5.40.2
-# and perl-cross 1.6.2 source archives. The build produces arm64 device and
-# arm64 simulator slices with a minimum iOS version of 16.0.
+# and perl-cross 1.6.2 source archives. The build produces arm64 iOS device,
+# arm64 iOS simulator (iOS 16.0+), and arm64 macOS (macOS 13.0+) slices.
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
@@ -86,6 +86,7 @@ for tool in xcrun clang make ar ranlib tar cp; do
 done
 xcrun --sdk iphoneos --show-sdk-path >/dev/null 2>&1 || die "iPhoneOS SDK not found (check DEVELOPER_DIR/xcode-select)"
 xcrun --sdk iphonesimulator --show-sdk-path >/dev/null 2>&1 || die "iPhoneSimulator SDK not found (check DEVELOPER_DIR/xcode-select)"
+xcrun --sdk macosx --show-sdk-path >/dev/null 2>&1 || die "macOS SDK not found (check DEVELOPER_DIR/xcode-select)"
 
 libtool_bin=$(xcrun --find libtool 2>/dev/null || true)
 [ -n "$libtool_bin" ] || libtool_bin=/usr/bin/libtool
@@ -235,13 +236,16 @@ EOF
 
 ( build_slice device iphoneos -miphoneos-version-min=16.0 )
 ( build_slice simulator iphonesimulator -mios-simulator-version-min=16.0 )
+( build_slice macos macosx -mmacosx-version-min=13.0 )
 
 xcf="$work/PerlRuntime.xcframework"
-mkdir -p "$xcf/ios-arm64" "$xcf/ios-arm64-simulator"
+mkdir -p "$xcf/ios-arm64" "$xcf/ios-arm64-simulator" "$xcf/macos-arm64"
 cp "$work/slice-device/result/libPerlRuntime.a" "$xcf/ios-arm64/libPerlRuntime.a"
 cp -R "$work/slice-device/result/Headers" "$xcf/ios-arm64/Headers"
 cp "$work/slice-simulator/result/libPerlRuntime.a" "$xcf/ios-arm64-simulator/libPerlRuntime.a"
 cp -R "$work/slice-simulator/result/Headers" "$xcf/ios-arm64-simulator/Headers"
+cp "$work/slice-macos/result/libPerlRuntime.a" "$xcf/macos-arm64/libPerlRuntime.a"
+cp -R "$work/slice-macos/result/Headers" "$xcf/macos-arm64/Headers"
 cat >"$xcf/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -282,6 +286,22 @@ cat >"$xcf/Info.plist" <<'EOF'
 			</array>
 			<key>SupportedPlatform</key>
 			<string>ios</string>
+		</dict>
+		<dict>
+			<key>BinaryPath</key>
+			<string>libPerlRuntime.a</string>
+			<key>HeadersPath</key>
+			<string>Headers</string>
+			<key>LibraryIdentifier</key>
+			<string>macos-arm64</string>
+			<key>LibraryPath</key>
+			<string>libPerlRuntime.a</string>
+			<key>SupportedArchitectures</key>
+			<array>
+				<string>arm64</string>
+			</array>
+			<key>SupportedPlatform</key>
+			<string>macos</string>
 		</dict>
 	</array>
 	<key>CFBundlePackageType</key>

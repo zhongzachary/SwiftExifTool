@@ -3,11 +3,12 @@
 `Scripts/build-perl-runtime.sh` is the reproducible build recipe for
 `PerlRuntime.xcframework`. It starts from the bundled
 `ThirdParty/Sources/perl-5.40.2.tar.gz` and
-`ThirdParty/Sources/perl-cross-1.6.2.tar.gz` archives and builds both arm64
-slices for iOS 16.0 or later:
+`ThirdParty/Sources/perl-cross-1.6.2.tar.gz` archives and builds three arm64
+slices:
 
-- `ios-arm64` (device)
-- `ios-arm64-simulator` (Apple silicon simulator)
+- `ios-arm64` (iPhone/iPad device, iOS 16.0 or later)
+- `ios-arm64-simulator` (Apple silicon iOS Simulator, iOS 16.0 or later)
+- `macos-arm64` (Apple silicon Mac, macOS 13.0 or later)
 
 The configuration snapshots in this directory are retained as historical
 references from the initial experimental build; the script is the canonical
@@ -15,14 +16,14 @@ recipe.
 
 ## Requirements
 
-- macOS with Xcode and both the iPhoneOS and iPhoneSimulator SDKs installed.
+- macOS with Xcode and the iPhoneOS, iPhoneSimulator, and macOS SDKs installed.
   Set `DEVELOPER_DIR` if `xcode-select` does not point at the desired Xcode.
 - Xcode/Command Line Tools `xcrun`, `clang`, `make`, `ar`, `ranlib`,
   `libtool`, and standard shell utilities.
 - No network access is required during the build.
 
 The checked-in runtime was rebuilt with Xcode 27.3 (build 27C47), iOS SDK 27.3,
-using Perl 5.40.2 and perl-cross 1.6.2.
+and macOS SDK 27.3, using Perl 5.40.2 and perl-cross 1.6.2.
 
 ## Usage
 
@@ -43,8 +44,9 @@ checked-in `PerlRuntime.xcframework`. Other options:
 
 `SOURCE_DATE_EPOCH` can be set to override the timestamp used for the
 `__DATE__`/`__TIME__` compiler macros. The default is `1743292800`
-(2025-03-30 00:00:00 UTC). After rebuilding, run
-`Scripts/test-ios-simulator.sh` to verify the new simulator slice and run
+(2025-03-30 00:00:00 UTC). After rebuilding, run `swift test` to verify the
+macOS slice and `Scripts/test-ios-simulator.sh` to verify the simulator slice.
+Run
 `xcodebuild -project Examples/MetadataEditor/MetadataEditor.xcodeproj -scheme MetadataEditor -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`
 for a device link check.
 
@@ -57,8 +59,8 @@ For each slice, in an isolated temporary directory:
    fixes in `configure_mods.sh` and `configure_version.sh` and the `readelf`
    shim used for Mach-O common-symbol size detection.
 2. Creates a local `cc-ios` compiler wrapper using the arm64 SDK
-   (`iphoneos` or `iphonesimulator`), minimum iOS 16.0, and fixed
-   `__DATE__`/`__TIME__` values from `SOURCE_DATE_EPOCH`.
+   (`iphoneos`, `iphonesimulator`, or `macosx`), minimum iOS 16.0 or macOS
+   13.0, and fixed `__DATE__`/`__TIME__` values from `SOURCE_DATE_EPOCH`.
 3. Runs the perl-cross `buildmini` configuration with host `clang`, then the
    target `arm64-apple-darwin` configuration with:
    - `--no-dynaloader --all-static`
@@ -76,7 +78,7 @@ For each slice, in an isolated temporary directory:
    `libPerlRuntime.a` with `libtool -static -D` (zero archive timestamps).
 6. Copies the generated and source Perl headers and `.inc` files into
    `Headers/`, removes the transient configure `try.h`, writes
-   `module.modulemap`, and assembles `Info.plist` and the two slices into
+   `module.modulemap`, and assembles `Info.plist` and the three slices into
    `PerlRuntime.xcframework`.
 
 ## Reproducibility
@@ -87,12 +89,15 @@ The script sets `LC_ALL=C`/`LANG=C`, fixes compiler date/time macros via
 the archives with `libtool -static -D`. Two consecutive builds using the same
 Xcode/SDK/toolchain produced byte-identical XCFramework contents.
 
-For the checked-in XCFramework built with Xcode 27.3 (27C47) / iOS SDK 27.3:
+For the checked-in XCFramework built with Xcode 27.3 (27C47) / iOS SDK 27.3 /
+macOS SDK 27.3:
 
 - `ios-arm64/libPerlRuntime.a` SHA-256:
   `65efa2606bcfb310b241a12dc8240b3a3f7377c68fff65327788f5fc44e4afd4`
 - `ios-arm64-simulator/libPerlRuntime.a` SHA-256:
   `83f5b04b42a51d6382d0784becd7529455fb6900930e3d659198147c8769f1c7`
+- `macos-arm64/libPerlRuntime.a` SHA-256:
+  `6a2c17e52f4b491d9c1a43be425ee935efaa0da99073200fa1ab3312dca000e1`
 
 A different Xcode/SDK/toolchain version should still rebuild a working
 runtime but can produce different object bytes and archive hashes.

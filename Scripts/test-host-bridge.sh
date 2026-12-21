@@ -8,8 +8,8 @@ app="$root/Sources/SwiftExifTool/Resources"
 clang -w -DSWIFTEXIFTOOL_HOST_TEST $(perl -MExtUtils::Embed -e ccopts) \
     -I "$root/Sources/CExifPerl/include" "$root/Sources/CExifPerl/bridge.c" \
     "$root/Tests/HostBridge/main.c" $(perl -MExtUtils::Embed -e ldopts) -o "$tmp/test"
-before=$(shasum -a 256 "$root/Tests/HostBridge/ExifTool.jpg" "$root/Tests/SwiftExifToolTests/FujiFilm.raf")
+before=$(shasum -a 256 "$root/Tests/HostBridge/ExifTool.jpg" "$root/Tests/SwiftExifToolTests/Fixtures/FujiFilm.raf")
 "$tmp/test" "$app" "$app/ExifTool" "$root/Tests/HostBridge/ExifTool.jpg" \
-    "$root/Tests/SwiftExifToolTests/FujiFilm.raf" "$tmp/output.jpg" "$tmp/output.raf" "$root/Tests/HostBridge/MP3.mp3" "$root/Tests/HostBridge/PNG.png" "$root/Tests/HostBridge/PDF.pdf"
-after=$(shasum -a 256 "$root/Tests/HostBridge/ExifTool.jpg" "$root/Tests/SwiftExifToolTests/FujiFilm.raf")
+    "$root/Tests/SwiftExifToolTests/Fixtures/FujiFilm.raf" "$tmp/output.jpg" "$tmp/output.raf" "$root/Tests/HostBridge/MP3.mp3" "$root/Tests/HostBridge/PNG.png" "$root/Tests/HostBridge/PDF.pdf"
+after=$(shasum -a 256 "$root/Tests/HostBridge/ExifTool.jpg" "$root/Tests/SwiftExifToolTests/Fixtures/FujiFilm.raf")
 [ "$before" = "$after" ] || { echo 'FAIL: source changed' >&2; exit 1; }

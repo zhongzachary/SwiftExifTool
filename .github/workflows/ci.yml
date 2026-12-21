@@ -16,7 +16,7 @@ jobs:
         run: Scripts/test-host-bridge.sh
       - name: Validate bundled license resources
         run: Scripts/sync-license-resources.sh --check
-      - name: Validate Swift package inputs
+      - name: Run Swift package tests on macOS
         run: swift test
 
   simulator-tests:

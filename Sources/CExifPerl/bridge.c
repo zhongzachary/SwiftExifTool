@@ -3,7 +3,7 @@
 #include <TargetConditionals.h>
 #include <stdlib.h>
 #include <string.h>
-#if TARGET_OS_IOS || defined(SWIFTEXIFTOOL_HOST_TEST)
+#if TARGET_OS_IOS || TARGET_OS_OSX || defined(SWIFTEXIFTOOL_HOST_TEST)
 #include <EXTERN.h>
 #include <perl.h>
 #include <crt_externs.h>
@@ -90,7 +90,7 @@ int set_execute(const char *app_dir, const char *exif_dir, const char *stdlib_di
 #else
 int set_execute(const char *a,const char *b,const char *c,const char *d,const char *e,const char *f,const char *g,int h,char **output) {
     (void)a;(void)b;(void)c;(void)d;(void)e;(void)f;(void)g;(void)h;
-    if (output) *output = strdup("SwiftExifTool supports iOS and iPadOS only."); return 0;
+    if (output) *output = strdup("SwiftExifTool supports iOS, iPadOS, and macOS only."); return 0;
 }
 #endif
 void set_free(char *output) { free(output); }

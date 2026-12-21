@@ -1,0 +1,5 @@
+module PerlRuntime [system] {
+  header "EXTERN.h"
+  header "perl.h"
+  export *
+}
