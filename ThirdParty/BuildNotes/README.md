@@ -67,8 +67,8 @@ For each slice, in an isolated temporary directory:
    - explicit cross type sizes and `-Dbyteorder=12345678`
    - `-Doptimize="-O2 -fno-strict-aliasing"`
    - `-Dd_nanosleep=undef`
-   - `-Dd_dup3=undef` for the macOS slice (older macOS SDKs do not export
-     `dup3`; Perl falls back to `dup2`)
+   - `-Dd_dup3=undef` (older Xcode SDKs do not declare/export `dup3`; Perl
+     falls back to `dup2`)
    - `-Dccdlflags=`
    The `osname=darwin` value and `d_nanosleep=undef` host-config value are
    appended because perl-cross target/Darwin detection does not supply them.
@@ -95,9 +95,9 @@ For the checked-in XCFramework built with Xcode 27.3 (27C47) / iOS SDK 27.3 /
 macOS SDK 27.3:
 
 - `ios-arm64/libPerlRuntime.a` SHA-256:
-  `65efa2606bcfb310b241a12dc8240b3a3f7377c68fff65327788f5fc44e4afd4`
+  `16dc3a791ab166fa7b88104143af90e054df3fae880b3f54d77eba166c906e06`
 - `ios-arm64-simulator/libPerlRuntime.a` SHA-256:
-  `83f5b04b42a51d6382d0784becd7529455fb6900930e3d659198147c8769f1c7`
+  `d0d5f42cbaf36f19308948e9e74d24224e92f1f604e0fb33fae56948449519b8`
 - `macos-arm64/libPerlRuntime.a` SHA-256:
   `c8eae306f7ba4177c5cf2569a229bb895f81f119b3b79518abccbc1e8f73ff4c`
 

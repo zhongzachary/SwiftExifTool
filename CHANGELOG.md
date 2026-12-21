@@ -25,8 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The macOS runtime slice disables `dup3` and uses the `dup2` fallback so it
-  links with Xcode/macOS SDK versions that do not export `dup3`.
+- The runtime slices disable `dup3` and use the `dup2` fallback so they build
+  and link with Xcode SDK versions that do not declare/export `dup3`.
 
 ## [0.1.0] - 2026-12-20
 

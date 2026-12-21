@@ -2427,7 +2427,7 @@
  *	This symbol, if defined, indicates that the dup3 routine is
  *	available to duplicate file descriptors.
  */
-#define HAS_DUP3	/**/
+/*#define HAS_DUP3	/ **/
 
 /* HAS_ERF:
  *	This symbol, if defined, indicates that the erf routine is

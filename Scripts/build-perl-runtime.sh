@@ -170,11 +170,6 @@ build_slice() {
     printf "\nd_nanosleep='undef'\nosname='darwin'\n" >>xconfig.sh
 
     echo "    [$slice] configuring target Perl for arm64-apple-darwin"
-    if [ "$slice" = macos ]; then
-        dup3_flag="-Dd_dup3=undef"
-    else
-        dup3_flag="-Dd_dup3=define"
-    fi
     run_logged "[$slice] configure target" "$slice_work/configure-target.log" \
         env AR=ar NM=nm RANLIB=ranlib OBJDUMP=objdump READELF=readelf \
         ./configure --mode=target --target=arm64-apple-darwin \
@@ -182,7 +177,7 @@ build_slice() {
         -Dccdlflags= -Doptimize="-O2 -fno-strict-aliasing" \
         -Dcharsize=1 -Dshortsize=2 -Dintsize=4 -Dlongsize=8 -Ddoublesize=8 \
         -Dptrsize=8 -Dlongdblsize=8 -Dlonglongsize=8 -Dbyteorder=12345678 \
-        -Dd_nanosleep=undef "$dup3_flag"
+        -Dd_nanosleep=undef -Dd_dup3=undef
     # perl-cross target configuration does not identify Darwin as osname.
     if ! grep -q "^osname='darwin'" config.sh; then
         printf "\nosname='darwin'\n" >>config.sh
